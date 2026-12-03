@@ -8,7 +8,42 @@
   "variablesconfig": {
     "note_file": {
       "src": "variable",
-      "default": "",
+      "scriptenv": true
+    },
+    "note_file_2": {
+      "src": "variable",
+      "scriptenv": true
+    },
+    "note_file_3": {
+      "src": "variable",
+      "scriptenv": true
+    },
+    "note_file_4": {
+      "src": "variable",
+      "scriptenv": true
+    },
+    "note_file_5": {
+      "src": "variable",
+      "scriptenv": true
+    },
+    "tab_name_1": {
+      "src": "variable",
+      "scriptenv": true
+    },
+    "tab_name_2": {
+      "src": "variable",
+      "scriptenv": true
+    },
+    "tab_name_3": {
+      "src": "variable",
+      "scriptenv": true
+    },
+    "tab_name_4": {
+      "src": "variable",
+      "scriptenv": true
+    },
+    "tab_name_5": {
+      "src": "variable",
       "scriptenv": true
     }
   },
@@ -25,7 +60,7 @@
       "height": 480
     },
     "minsize": {
-      "width": 360,
+      "width": 600,
       "height": 240
     },
     "frameautosave": true,
@@ -35,56 +70,397 @@
       "type": "view",
       "layout": "border",
       "spacing": 8,
+      "shortcuts": [
+        {
+          "shortcut": "⌘1",
+          "action": {
+            "type": "script",
+            "src": "notepad",
+            "args": [
+              "switch",
+              "1",
+              "{value:pad1.text}"
+            ]
+          }
+        },
+        {
+          "shortcut": "⌘2",
+          "action": {
+            "type": "script",
+            "src": "notepad",
+            "args": [
+              "switch",
+              "2",
+              "{value:pad2.text}"
+            ]
+          }
+        },
+        {
+          "shortcut": "⌘3",
+          "action": {
+            "type": "script",
+            "src": "notepad",
+            "args": [
+              "switch",
+              "3",
+              "{value:pad3.text}"
+            ]
+          }
+        },
+        {
+          "shortcut": "⌘4",
+          "action": {
+            "type": "script",
+            "src": "notepad",
+            "args": [
+              "switch",
+              "4",
+              "{value:pad4.text}"
+            ]
+          }
+        },
+        {
+          "shortcut": "⌘5",
+          "action": {
+            "type": "script",
+            "src": "notepad",
+            "args": [
+              "switch",
+              "5",
+              "{value:pad5.text}"
+            ]
+          }
+        }
+      ],
       "components": [
         {
           "constraints": {
             "region": "centre"
           },
-          "id": "pad",
-          "type": "textarea",
-          "editable": true,
-          "focus": true,
-          "font": {
-            "size": 14,
-            "monospaced": true
-          },
-          "textinsets": {
-            "horizontal": 8,
-            "vertical": 8
-          },
-          "disableallsubstitutions": true,
-          "events": [
+          "id": "pads",
+          "type": "view",
+          "layout": "stack",
+          "components": [
             {
-              "triggers": "preload",
-              "action": {
-                "type": "script",
-                "src": "notepad",
-                "args": [
-                  "load"
-                ]
-              }
+              "id": "pad1",
+              "type": "textarea",
+              "editable": true,
+              "focus": true,
+              "font": {
+                "size": 14,
+                "monospaced": true
+              },
+              "textinsets": {
+                "horizontal": 8,
+                "vertical": 8
+              },
+              "disableallsubstitutions": true,
+              "events": [
+                {
+                  "triggers": "preload",
+                  "action": {
+                    "type": "script",
+                    "src": "notepad",
+                    "args": [
+                      "load"
+                    ]
+                  }
+                },
+                {
+                  "triggers": "changed",
+                  "action": {
+                    "type": "json",
+                    "src": {
+                      "update": {
+                        "ids": {
+                          "tab1icon": {
+                            "image": {
+                              "type": "symbol",
+                              "src": "smallcircle.filled.circle",
+                              "size": {
+                                "width": 12
+                              }
+                            },
+                            "contenttintcolour": "secondaryLabelColor"
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "triggers": "typingstopped",
+                  "action": {
+                    "type": "script",
+                    "src": "notepad",
+                    "args": [
+                      "save",
+                      "1",
+                      "{value:pad1.text}"
+                    ]
+                  }
+                },
+                {
+                  "triggers": "quit",
+                  "action": {
+                    "type": "script",
+                    "src": "notepad",
+                    "args": [
+                      "save-on-quit",
+                      "1",
+                      "{value:pad1.text}"
+                    ]
+                  }
+                }
+              ]
             },
             {
-              "triggers": "typingstopped",
-              "action": {
-                "type": "script",
-                "src": "notepad",
-                "args": [
-                  "save",
-                  "{value:pad.text}"
-                ]
-              }
+              "id": "pad2",
+              "type": "textarea",
+              "editable": true,
+              "font": {
+                "size": 14,
+                "monospaced": true
+              },
+              "textinsets": {
+                "horizontal": 8,
+                "vertical": 8
+              },
+              "disableallsubstitutions": true,
+              "events": [
+                {
+                  "triggers": "changed",
+                  "action": {
+                    "type": "json",
+                    "src": {
+                      "update": {
+                        "ids": {
+                          "tab2icon": {
+                            "image": {
+                              "type": "symbol",
+                              "src": "smallcircle.filled.circle",
+                              "size": {
+                                "width": 12
+                              }
+                            },
+                            "contenttintcolour": "secondaryLabelColor"
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "triggers": "typingstopped",
+                  "action": {
+                    "type": "script",
+                    "src": "notepad",
+                    "args": [
+                      "save",
+                      "2",
+                      "{value:pad2.text}"
+                    ]
+                  }
+                },
+                {
+                  "triggers": "quit",
+                  "action": {
+                    "type": "script",
+                    "src": "notepad",
+                    "args": [
+                      "save-on-quit",
+                      "2",
+                      "{value:pad2.text}"
+                    ]
+                  }
+                }
+              ]
             },
             {
-              "triggers": "quit",
-              "action": {
-                "type": "script",
-                "src": "notepad",
-                "args": [
-                  "save-on-quit",
-                  "{value:pad.text}"
-                ]
-              }
+              "id": "pad3",
+              "type": "textarea",
+              "editable": true,
+              "font": {
+                "size": 14,
+                "monospaced": true
+              },
+              "textinsets": {
+                "horizontal": 8,
+                "vertical": 8
+              },
+              "disableallsubstitutions": true,
+              "events": [
+                {
+                  "triggers": "changed",
+                  "action": {
+                    "type": "json",
+                    "src": {
+                      "update": {
+                        "ids": {
+                          "tab3icon": {
+                            "image": {
+                              "type": "symbol",
+                              "src": "smallcircle.filled.circle",
+                              "size": {
+                                "width": 12
+                              }
+                            },
+                            "contenttintcolour": "secondaryLabelColor"
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "triggers": "typingstopped",
+                  "action": {
+                    "type": "script",
+                    "src": "notepad",
+                    "args": [
+                      "save",
+                      "3",
+                      "{value:pad3.text}"
+                    ]
+                  }
+                },
+                {
+                  "triggers": "quit",
+                  "action": {
+                    "type": "script",
+                    "src": "notepad",
+                    "args": [
+                      "save-on-quit",
+                      "3",
+                      "{value:pad3.text}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "id": "pad4",
+              "type": "textarea",
+              "editable": true,
+              "font": {
+                "size": 14,
+                "monospaced": true
+              },
+              "textinsets": {
+                "horizontal": 8,
+                "vertical": 8
+              },
+              "disableallsubstitutions": true,
+              "events": [
+                {
+                  "triggers": "changed",
+                  "action": {
+                    "type": "json",
+                    "src": {
+                      "update": {
+                        "ids": {
+                          "tab4icon": {
+                            "image": {
+                              "type": "symbol",
+                              "src": "smallcircle.filled.circle",
+                              "size": {
+                                "width": 12
+                              }
+                            },
+                            "contenttintcolour": "secondaryLabelColor"
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "triggers": "typingstopped",
+                  "action": {
+                    "type": "script",
+                    "src": "notepad",
+                    "args": [
+                      "save",
+                      "4",
+                      "{value:pad4.text}"
+                    ]
+                  }
+                },
+                {
+                  "triggers": "quit",
+                  "action": {
+                    "type": "script",
+                    "src": "notepad",
+                    "args": [
+                      "save-on-quit",
+                      "4",
+                      "{value:pad4.text}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "id": "pad5",
+              "type": "textarea",
+              "editable": true,
+              "font": {
+                "size": 14,
+                "monospaced": true
+              },
+              "textinsets": {
+                "horizontal": 8,
+                "vertical": 8
+              },
+              "disableallsubstitutions": true,
+              "events": [
+                {
+                  "triggers": "changed",
+                  "action": {
+                    "type": "json",
+                    "src": {
+                      "update": {
+                        "ids": {
+                          "tab5icon": {
+                            "image": {
+                              "type": "symbol",
+                              "src": "smallcircle.filled.circle",
+                              "size": {
+                                "width": 12
+                              }
+                            },
+                            "contenttintcolour": "secondaryLabelColor"
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "triggers": "typingstopped",
+                  "action": {
+                    "type": "script",
+                    "src": "notepad",
+                    "args": [
+                      "save",
+                      "5",
+                      "{value:pad5.text}"
+                    ]
+                  }
+                },
+                {
+                  "triggers": "quit",
+                  "action": {
+                    "type": "script",
+                    "src": "notepad",
+                    "args": [
+                      "save-on-quit",
+                      "5",
+                      "{value:pad5.text}"
+                    ]
+                  }
+                }
+              ]
             }
           ]
         },
@@ -98,19 +474,276 @@
           "components": [
             {
               "constraints": {
-                "region": "centre"
+                "region": "centre",
+                "position": "left"
               },
-              "id": "status",
-              "type": "label",
-              "colour": "secondaryLabelColor",
-              "font": {
-                "size": "small",
-                "monospaced": "digits"
-              }
+              "id": "tabs",
+              "type": "view",
+              "layout": "inline",
+              "direction": "horizontal",
+              "spacing": 4,
+              "components": [
+                {
+                  "id": "tab1",
+                  "type": "view",
+                  "layout": "inline",
+                  "spacing": 4,
+                  "cornerradius": 6,
+                  "constraints": {
+                    "size": {
+                      "height": 22
+                    }
+                  },
+                  "events": [
+                    {
+                      "triggers": "clicked",
+                      "action": {
+                        "type": "script",
+                        "src": "notepad",
+                        "args": [
+                          "switch",
+                          "1",
+                          "{value:pad1.text}"
+                        ]
+                      }
+                    }
+                  ],
+                  "components": [
+                    {
+                      "id": "tab1name",
+                      "type": "label",
+                      "font": {
+                        "size": "small"
+                      },
+                      "constraints": {
+                        "position": "centre",
+                        "insets": {
+                          "left": 8
+                        }
+                      }
+                    },
+                    {
+                      "id": "tab1icon",
+                      "type": "imageview",
+                      "constraints": {
+                        "position": "centre",
+                        "insets": {
+                          "right": 7
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "tab2",
+                  "type": "view",
+                  "layout": "inline",
+                  "spacing": 4,
+                  "cornerradius": 6,
+                  "constraints": {
+                    "size": {
+                      "height": 22
+                    }
+                  },
+                  "events": [
+                    {
+                      "triggers": "clicked",
+                      "action": {
+                        "type": "script",
+                        "src": "notepad",
+                        "args": [
+                          "switch",
+                          "2",
+                          "{value:pad2.text}"
+                        ]
+                      }
+                    }
+                  ],
+                  "components": [
+                    {
+                      "id": "tab2name",
+                      "type": "label",
+                      "font": {
+                        "size": "small"
+                      },
+                      "constraints": {
+                        "position": "centre",
+                        "insets": {
+                          "left": 8
+                        }
+                      }
+                    },
+                    {
+                      "id": "tab2icon",
+                      "type": "imageview",
+                      "constraints": {
+                        "position": "centre",
+                        "insets": {
+                          "right": 7
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "tab3",
+                  "type": "view",
+                  "layout": "inline",
+                  "spacing": 4,
+                  "cornerradius": 6,
+                  "constraints": {
+                    "size": {
+                      "height": 22
+                    }
+                  },
+                  "events": [
+                    {
+                      "triggers": "clicked",
+                      "action": {
+                        "type": "script",
+                        "src": "notepad",
+                        "args": [
+                          "switch",
+                          "3",
+                          "{value:pad3.text}"
+                        ]
+                      }
+                    }
+                  ],
+                  "components": [
+                    {
+                      "id": "tab3name",
+                      "type": "label",
+                      "font": {
+                        "size": "small"
+                      },
+                      "constraints": {
+                        "position": "centre",
+                        "insets": {
+                          "left": 8
+                        }
+                      }
+                    },
+                    {
+                      "id": "tab3icon",
+                      "type": "imageview",
+                      "constraints": {
+                        "position": "centre",
+                        "insets": {
+                          "right": 7
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "tab4",
+                  "type": "view",
+                  "layout": "inline",
+                  "spacing": 4,
+                  "cornerradius": 6,
+                  "constraints": {
+                    "size": {
+                      "height": 22
+                    }
+                  },
+                  "events": [
+                    {
+                      "triggers": "clicked",
+                      "action": {
+                        "type": "script",
+                        "src": "notepad",
+                        "args": [
+                          "switch",
+                          "4",
+                          "{value:pad4.text}"
+                        ]
+                      }
+                    }
+                  ],
+                  "components": [
+                    {
+                      "id": "tab4name",
+                      "type": "label",
+                      "font": {
+                        "size": "small"
+                      },
+                      "constraints": {
+                        "position": "centre",
+                        "insets": {
+                          "left": 8
+                        }
+                      }
+                    },
+                    {
+                      "id": "tab4icon",
+                      "type": "imageview",
+                      "constraints": {
+                        "position": "centre",
+                        "insets": {
+                          "right": 7
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "tab5",
+                  "type": "view",
+                  "layout": "inline",
+                  "spacing": 4,
+                  "cornerradius": 6,
+                  "constraints": {
+                    "size": {
+                      "height": 22
+                    }
+                  },
+                  "events": [
+                    {
+                      "triggers": "clicked",
+                      "action": {
+                        "type": "script",
+                        "src": "notepad",
+                        "args": [
+                          "switch",
+                          "5",
+                          "{value:pad5.text}"
+                        ]
+                      }
+                    }
+                  ],
+                  "components": [
+                    {
+                      "id": "tab5name",
+                      "type": "label",
+                      "font": {
+                        "size": "small"
+                      },
+                      "constraints": {
+                        "position": "centre",
+                        "insets": {
+                          "left": 8
+                        }
+                      }
+                    },
+                    {
+                      "id": "tab5icon",
+                      "type": "imageview",
+                      "constraints": {
+                        "position": "centre",
+                        "insets": {
+                          "right": 7
+                        }
+                      }
+                    }
+                  ]
+                }
+              ]
             },
             {
               "constraints": {
-                "region": "right"
+                "region": "right",
+                "position": "centre"
               },
               "id": "counts",
               "type": "label",

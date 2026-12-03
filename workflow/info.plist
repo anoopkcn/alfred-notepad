@@ -334,7 +334,9 @@
 
 Open a notepad window to write or edit text via the `notepad` keyword. The text is saved as you type and is there the next time you open it.
 
-Type text after the keyword to add it to the note without opening the notepad.
+Set a file for each of up to five tabs in the workflow's configuration, with an optional name for each tab. Switch tabs with a click or with ⌘1 to ⌘5.
+
+Type text after the keyword to add it to the first tab's note without opening the notepad.
 
 Alternatively, add text from a selection or the Clipboard History via the Universal Action.
 
@@ -433,25 +435,214 @@ Configure the Hotkey for faster triggering.</string>
 			<dict>
 				<key>default</key>
 				<string></string>
+				<key>filtermode</key>
+				<integer>2</integer>
 				<key>placeholder</key>
 				<string>~/Documents/Notepad.txt</string>
+				<key>required</key>
+				<false/>
+			</dict>
+			<key>description</key>
+			<string></string>
+			<key>label</key>
+			<string>Tab 1</string>
+			<key>type</key>
+			<string>filepicker</string>
+			<key>variable</key>
+			<string>note_file</string>
+		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>default</key>
+				<string></string>
+				<key>placeholder</key>
+				<string>Tab name, or empty for the file name</string>
 				<key>required</key>
 				<false/>
 				<key>trim</key>
 				<true/>
 			</dict>
 			<key>description</key>
-			<string>Path of the plain text file that holds the note. Leave empty to keep it in the workflow's data folder.</string>
+			<string></string>
 			<key>label</key>
-			<string>Note File</string>
+			<string></string>
 			<key>type</key>
 			<string>textfield</string>
 			<key>variable</key>
-			<string>note_file</string>
+			<string>tab_name_1</string>
+		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>default</key>
+				<string></string>
+				<key>filtermode</key>
+				<integer>2</integer>
+				<key>placeholder</key>
+				<string>Note file</string>
+				<key>required</key>
+				<false/>
+			</dict>
+			<key>description</key>
+			<string></string>
+			<key>label</key>
+			<string>Tab 2</string>
+			<key>type</key>
+			<string>filepicker</string>
+			<key>variable</key>
+			<string>note_file_2</string>
+		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>default</key>
+				<string></string>
+				<key>placeholder</key>
+				<string>Tab name, or empty for the file name</string>
+				<key>required</key>
+				<false/>
+				<key>trim</key>
+				<true/>
+			</dict>
+			<key>description</key>
+			<string></string>
+			<key>label</key>
+			<string></string>
+			<key>type</key>
+			<string>textfield</string>
+			<key>variable</key>
+			<string>tab_name_2</string>
+		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>default</key>
+				<string></string>
+				<key>filtermode</key>
+				<integer>2</integer>
+				<key>placeholder</key>
+				<string>Note file</string>
+				<key>required</key>
+				<false/>
+			</dict>
+			<key>description</key>
+			<string></string>
+			<key>label</key>
+			<string>Tab 3</string>
+			<key>type</key>
+			<string>filepicker</string>
+			<key>variable</key>
+			<string>note_file_3</string>
+		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>default</key>
+				<string></string>
+				<key>placeholder</key>
+				<string>Tab name, or empty for the file name</string>
+				<key>required</key>
+				<false/>
+				<key>trim</key>
+				<true/>
+			</dict>
+			<key>description</key>
+			<string></string>
+			<key>label</key>
+			<string></string>
+			<key>type</key>
+			<string>textfield</string>
+			<key>variable</key>
+			<string>tab_name_3</string>
+		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>default</key>
+				<string></string>
+				<key>filtermode</key>
+				<integer>2</integer>
+				<key>placeholder</key>
+				<string>Note file</string>
+				<key>required</key>
+				<false/>
+			</dict>
+			<key>description</key>
+			<string></string>
+			<key>label</key>
+			<string>Tab 4</string>
+			<key>type</key>
+			<string>filepicker</string>
+			<key>variable</key>
+			<string>note_file_4</string>
+		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>default</key>
+				<string></string>
+				<key>placeholder</key>
+				<string>Tab name, or empty for the file name</string>
+				<key>required</key>
+				<false/>
+				<key>trim</key>
+				<true/>
+			</dict>
+			<key>description</key>
+			<string></string>
+			<key>label</key>
+			<string></string>
+			<key>type</key>
+			<string>textfield</string>
+			<key>variable</key>
+			<string>tab_name_4</string>
+		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>default</key>
+				<string></string>
+				<key>filtermode</key>
+				<integer>2</integer>
+				<key>placeholder</key>
+				<string>Note file</string>
+				<key>required</key>
+				<false/>
+			</dict>
+			<key>description</key>
+			<string></string>
+			<key>label</key>
+			<string>Tab 5</string>
+			<key>type</key>
+			<string>filepicker</string>
+			<key>variable</key>
+			<string>note_file_5</string>
+		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>default</key>
+				<string></string>
+				<key>placeholder</key>
+				<string>Tab name, or empty for the file name</string>
+				<key>required</key>
+				<false/>
+				<key>trim</key>
+				<true/>
+			</dict>
+			<key>description</key>
+			<string>Each tab shows one plain text file. Tabs without a file are not shown. When no file is set, the notepad keeps one note in the workflow's data folder.</string>
+			<key>label</key>
+			<string></string>
+			<key>type</key>
+			<string>textfield</string>
+			<key>variable</key>
+			<string>tab_name_5</string>
 		</dict>
 	</array>
 	<key>version</key>
-	<string>1.1</string>
+	<string>1.2</string>
 	<key>webaddress</key>
 	<string></string>
 </dict>

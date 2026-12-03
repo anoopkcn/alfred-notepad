@@ -49,6 +49,7 @@ osascript -e 'tell application "Alfred 6" to reload workflow "com.anoopkcn.notep
 | `workflow/info.plist` | The workflow's objects, connections, configuration and About text. |
 | `workflow/notepad.alfredui/ui.json` | The notepad window, written for the Alfred UI toolkit. |
 | `workflow/notepad.alfredui/notepad` | The zsh script that loads, saves and appends to the note files, switches tabs, and keeps the window in sync with the files. |
-| `workflow/icon.png` | The workflow icon. |
+| `workflow/icon.png` | The workflow icon, rendered at 512 x 512 from `assets/icon.svg`. |
+| `assets/icon.svg` | The source of the workflow icon. It is kept outside `workflow`, so exports leave it out. |
 
 To share the workflow, right-click it in Alfred's preferences and choose "Export...". The export leaves out your own settings.

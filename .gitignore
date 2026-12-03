@@ -1,0 +1,3 @@
+# Alfred writes the user's own settings here
+workflow/prefs.plist
+.DS_Store

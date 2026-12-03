@@ -1,0 +1,105 @@
+#!/bin/zsh -f
+# Reads and writes the note file. The workflow objects and the Alfred UI both call it.
+
+export LC_ALL=en_US.UTF-8  # count characters, not bytes
+
+file=${note_file:-${alfred_workflow_data:?}/Notepad.txt}
+file=${file/#\~/$HOME}
+
+# Checksum of the note as the notepad window last loaded or saved it.
+# A different checksum on disk means the file was changed outside the window.
+stamp=${alfred_workflow_data:?}/.window-stamp
+
+disk_sum() { [[ -f $file ]] && cksum < $file || print none }
+window_sum() { [[ -f $stamp ]] && print -r -- "$(<$stamp)" }
+
+json_string() {
+  local s=$1 i
+  s=${s//$'\0'/}
+  s=${s//\\/\\\\}
+  s=${s//\"/\\\"}
+  s=${s//$'\n'/\\n}
+  s=${s//$'\t'/\\t}
+  for i in {1..31}; do
+    s=${s//${(#)i}/\\u${(l:4::0:)$(( [##16] i ))}}
+  done
+  print -rn -- "\"$s\""
+}
+
+counts() {
+  local text=$1 words lines nlines
+  words=(${=text})
+  lines=("${(@f)text}")  # quoted, so empty lines count
+  nlines=${#lines}
+  [[ -z $text ]] && nlines=0
+  [[ $text[-1] == $'\n' ]] && (( nlines-- ))  # a trailing newline starts no new line
+  local l="$nlines lines" w="${#words} words" c="${#text} characters"
+  (( nlines == 1 )) && l='1 line'
+  (( ${#words} == 1 )) && w='1 word'
+  (( ${#text} == 1 )) && c='1 character'
+  print -rn -- "$l, $w, $c"
+}
+
+# Sets the status label on the left and the counts on the right.
+set_status() {
+  print -r -- "{\"update\":{\"ids\":{\"status\":{\"text\":$(json_string "$1")},\"counts\":{\"text\":$(json_string "$2")}}}}"
+}
+
+# JSON Action that puts the note file's text into the window.
+load_into_window() {
+  mkdir -p -- ${stamp:h}
+  local text=
+  if [[ -f $file ]]; then
+    if ! iconv -f UTF-8 -t UTF-8 < $file > /dev/null 2>&1; then
+      # Showing it would save it back damaged, so lock the text area instead.
+      disk_sum > $stamp
+      print -r -- '{"update":{"ids":{"pad":{"text":"","editable":false},"status":{"text":"The note file is not UTF-8 text, so it is not shown."},"counts":{"text":""}}}}'
+      return
+    fi
+    text=$(cat -- $file; print -n x)  # the x keeps trailing newlines
+    text=${text%x}
+  fi
+  disk_sum > $stamp
+  print -r -- "{\"update\":{\"ids\":{\"pad\":{\"text\":$(json_string "$text"),\"editable\":true},\"status\":{\"text\":\"\"},\"counts\":{\"text\":\"$(counts "$text")\"}}},\"functions\":{\"ids\":{\"pad\":[\"caretend\",\"scrollbottom\"]}}}"
+}
+
+case $1 in
+  add)  # appends the text on a line of its own
+    mkdir -p -- ${file:h}
+    [[ -s $file && -n $(tail -c 1 -- $file) ]] && print >> $file
+    print -r -- "$2" >> $file
+    print -rn -- "$2"
+    ;;
+  load)
+    load_into_window
+    ;;
+  sync)  # run by the pulse: reload the window when the file changed outside it
+    if [[ $(disk_sum) != $(window_sum) ]]; then
+      sleep 0.1  # a save writes the file and the stamp one after the other
+      if [[ $(disk_sum) != $(window_sum) ]]; then
+        load_into_window
+        exit
+      fi
+    fi
+    print '{}'
+    ;;
+  save)
+    if [[ $(disk_sum) != $(window_sum) ]]; then
+      load_into_window  # the file changed outside the window, and the file wins
+    else
+      mkdir -p -- ${file:h} && print -rn -- "$2" >| $file && disk_sum > $stamp
+      set_status Saved "$(counts "$2")"
+    fi
+    ;;
+  save-on-quit)
+    # An unresolved UI value arrives as an empty string, so never let it wipe a note.
+    if [[ $(disk_sum) == $(window_sum) && ( -n $2 || ! -s $file ) ]]; then
+      mkdir -p -- ${file:h} && print -rn -- "$2" >| $file
+    fi
+    print '{}'
+    ;;
+  *)
+    print -u2 -- "usage: notepad add TEXT | load | sync | save TEXT | save-on-quit TEXT"
+    exit 64
+    ;;
+esac

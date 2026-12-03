@@ -1,0 +1,128 @@
+{
+  "bundleid": "com.anoopkcn.notepad",
+  "iconpath": "../icon.png",
+  "log": {
+    "level": "warning",
+    "internal": true
+  },
+  "variablesconfig": {
+    "note_file": {
+      "src": "variable",
+      "default": "",
+      "scriptenv": true
+    }
+  },
+  "pulse": {
+    "src": "notepad",
+    "args": "sync",
+    "interval": 1,
+    "intervalmode": "delay"
+  },
+  "window": {
+    "title": "Notepad",
+    "size": {
+      "width": 720,
+      "height": 480
+    },
+    "minsize": {
+      "width": 360,
+      "height": 240
+    },
+    "frameautosave": true,
+    "closeonescape": true,
+    "padding": 12,
+    "root": {
+      "type": "view",
+      "layout": "border",
+      "spacing": 8,
+      "components": [
+        {
+          "constraints": {
+            "region": "centre"
+          },
+          "id": "pad",
+          "type": "textarea",
+          "editable": true,
+          "focus": true,
+          "font": {
+            "size": 14,
+            "monospaced": true
+          },
+          "textinsets": {
+            "horizontal": 8,
+            "vertical": 8
+          },
+          "disableallsubstitutions": true,
+          "events": [
+            {
+              "triggers": "preload",
+              "action": {
+                "type": "script",
+                "src": "notepad",
+                "args": [
+                  "load"
+                ]
+              }
+            },
+            {
+              "triggers": "typingstopped",
+              "action": {
+                "type": "script",
+                "src": "notepad",
+                "args": [
+                  "save",
+                  "{value:pad.text}"
+                ]
+              }
+            },
+            {
+              "triggers": "quit",
+              "action": {
+                "type": "script",
+                "src": "notepad",
+                "args": [
+                  "save-on-quit",
+                  "{value:pad.text}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "constraints": {
+            "region": "bottom"
+          },
+          "type": "view",
+          "layout": "border",
+          "spacing": 8,
+          "components": [
+            {
+              "constraints": {
+                "region": "centre"
+              },
+              "id": "status",
+              "type": "label",
+              "colour": "secondaryLabelColor",
+              "font": {
+                "size": "small",
+                "monospaced": "digits"
+              }
+            },
+            {
+              "constraints": {
+                "region": "right"
+              },
+              "id": "counts",
+              "type": "label",
+              "colour": "secondaryLabelColor",
+              "font": {
+                "size": "small",
+                "monospaced": "digits"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

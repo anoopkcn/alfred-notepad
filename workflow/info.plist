@@ -334,7 +334,7 @@
 
 Open a notepad window to write or edit text via the `notepad` keyword. The text is saved as you type and is there the next time you open it.
 
-Set a file for each of up to five tabs in the workflow's configuration, with an optional name for each tab. Switch tabs with a click or with ⌘1 to ⌘5.
+Set a file for each of up to five tabs in the workflow's configuration, with an optional name for each tab. Switch tabs with a click or with ⌘1 to ⌘5, and cycle through them with ⌘] and ⌘[.
 
 Type text after the keyword to add it to the first tab's note without opening the notepad. Right-click a tab to send that text to it instead.
 

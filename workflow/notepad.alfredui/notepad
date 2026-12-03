@@ -98,6 +98,13 @@ put() {
 
 counts_json() { put counts "\"text\":$(json_string "$1")" }
 
+# Sets text to tab i's file, keeping its trailing newlines.
+read_tab() {
+  text=
+  [[ -f $files[$1] ]] && text=$(cat -- $files[$1]; print -n x)  # the x keeps trailing newlines
+  text=${text%x}
+}
+
 # Puts tab i's file into its text area; state is the icon to show when the file is readable.
 load_tab() {
   local i=$1 state=${2:-saved} text=
@@ -106,8 +113,7 @@ load_tab() {
     put pad$i '"text":"This file is not UTF-8 text, so it is not shown.","editable":false,"colour":"secondaryLabelColor"'
     state=unreadable
   else
-    [[ -f $files[$i] ]] && text=$(cat -- $files[$i]; print -n x)  # the x keeps trailing newlines
-    text=${text%x}
+    read_tab $i
     put pad$i "\"text\":$(json_string "$text"),\"editable\":true,\"colour\":null"
     funcs+=("\"pad$i\":[\"caretend\",\"scrollbottom\"]")
   fi
@@ -136,6 +142,16 @@ emit() {
   (( $#ids )) && out+=("\"update\":{\"relayout\":true,\"ids\":{${(j:,:)updates}}}")
   (( $#funcs )) && out+=("\"functions\":{\"ids\":{${(j:,:)funcs}}}")
   print -r -- "{${(j:,:)out}}"
+}
+
+# Makes tab i the active tab; text is its text, for the counts.
+switch_to() {
+  act=$1
+  print $act >| $active_file
+  for (( i = 1; i <= $#files; i++ )); do tab_update $i; done
+  show_active
+  counts_json "$(is_utf8 $act && counts "$2")"
+  emit
 }
 
 # Writes text to tab i's file, unless that would damage a file that is not UTF-8.
@@ -167,12 +183,17 @@ case $1 in
     ;;
   switch)  # switch TAB TEXT, where TEXT is that tab's text, for the counts
     (( $2 <= $#files )) || { print '{}'; exit }  # Cmd-4 still fires when there is no tab 4
-    act=$2
-    print $act >| $active_file
-    for (( i = 1; i <= $#files; i++ )); do tab_update $i; done
-    show_active
-    counts_json "$(is_utf8 $act && counts "$3")"
-    emit
+    switch_to $2 "$3"
+    ;;
+  next|previous)  # cycles through the tabs, wrapping around at either end
+    if [[ $1 == next ]]; then
+      i=$(( act % $#files + 1 ))
+    else
+      i=$(( (act + $#files - 2) % $#files + 1 ))
+    fi
+    # Shortcuts cannot pass the text of a tab chosen here, so count the saved file.
+    read_tab $i
+    switch_to $i "$text"
     ;;
   target)  # makes the tab the one that "add" appends to
     print -r -- $files[$2] >| $target_file
@@ -210,7 +231,7 @@ case $1 in
     print '{}'
     ;;
   *)
-    print -u2 -- "usage: notepad add TEXT | load | switch TAB TEXT | target TAB | sync | save TAB TEXT | save-on-quit TAB TEXT"
+    print -u2 -- "usage: notepad add TEXT | load | switch TAB TEXT | next | previous | target TAB | sync | save TAB TEXT | save-on-quit TAB TEXT"
     exit 64
     ;;
 esac

@@ -135,6 +135,26 @@
               "{value:pad5.text}"
             ]
           }
+        },
+        {
+          "shortcut": "⌘]",
+          "action": {
+            "type": "script",
+            "src": "notepad",
+            "args": [
+              "next"
+            ]
+          }
+        },
+        {
+          "shortcut": "⌘[",
+          "action": {
+            "type": "script",
+            "src": "notepad",
+            "args": [
+              "previous"
+            ]
+          }
         }
       ],
       "components": [

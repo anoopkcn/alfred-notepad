@@ -6,6 +6,11 @@
     "internal": true
   },
   "variablesconfig": {
+    "keyword": {
+      "src": "variable",
+      "default": "notepad",
+      "scriptenv": true
+    },
     "note_file": {
       "src": "variable",
       "scriptenv": true

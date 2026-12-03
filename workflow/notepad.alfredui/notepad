@@ -7,6 +7,7 @@ export LC_ALL=en_US.UTF-8  # count characters, not bytes
 data=${alfred_workflow_data:?}
 stamps=$data/.stamps              # per tab: checksum of the file as the window last loaded or saved it
 active_file=$data/.active-tab     # the tab shown when the window opens
+target_file=$data/.append-target  # path of the note that "add" appends to
 
 # The files and names of the five tab settings, skipping tabs without a file.
 # Tab 1's file is note_file, the variable of the single-file setting before tabs.
@@ -71,11 +72,12 @@ tab_label() {
   print -rn -- $name
 }
 
-# Updates tab i: its label and style, and its icon when a state is given.
+# Updates tab i: its label, style and menu, and its icon when a state is given.
 tab_update() {
-  local i=$1 state=$2 bg=null colour=secondaryLabelColor
+  local i=$1 state=$2 on=off bg=null colour=secondaryLabelColor
+  (( i == tgt )) && on=on
   (( i == act )) && bg='"unemphasizedSelectedContentBackgroundColor"' colour=labelColor
-  put tab$i "\"background\":$bg,\"tooltip\":$(json_string "${files[$i]/#$HOME/~}")"
+  put tab$i "\"background\":$bg,\"tooltip\":$(json_string "${files[$i]/#$HOME/~}"),\"menu\":[{\"text\":$(json_string "Use for \"$keyword <text>\""),\"state\":\"$on\",\"action\":{\"type\":\"script\",\"src\":\"notepad\",\"args\":[\"target\",\"$i\"]}}]"
   put tab${i}name "\"text\":$(json_string "$(tab_label $i)"),\"colour\":\"$colour\""
   [[ -n $state ]] && put tab${i}icon "\"image\":{\"type\":\"symbol\",\"src\":\"$symbol[$state]\",\"size\":{\"width\":12}},\"contenttintcolour\":\"$tint[$state]\""
 }
@@ -142,13 +144,15 @@ write_tab() {
   mkdir -p -- ${files[$1]:h} && print -rn -- "$2" >| $files[$1] && disk_sum $1 > $stamps/$1
 }
 
-act=
+act= tgt=
 [[ -f $active_file ]] && act=$(<$active_file)
 (( act && act <= $#files )) || act=1  # the window may have fewer tabs than when it closed
+[[ -f $target_file ]] && tgt=${files[(Ie)$(<$target_file)]}
+(( tgt )) || tgt=1
 
 case $1 in
-  add)  # appends the text to the first tab's note, on a line of its own
-    f=$files[1]
+  add)  # appends the text on a line of its own
+    f=$files[$tgt]
     mkdir -p -- ${f:h}
     [[ -s $f && -n $(tail -c 1 -- $f) ]] && print >> $f
     print -r -- "$2" >> $f
@@ -168,6 +172,12 @@ case $1 in
     for (( i = 1; i <= $#files; i++ )); do tab_update $i; done
     show_active
     counts_json "$(is_utf8 $act && counts "$3")"
+    emit
+    ;;
+  target)  # makes the tab the one that "add" appends to
+    print -r -- $files[$2] >| $target_file
+    tgt=$2
+    for (( i = 1; i <= $#files; i++ )); do tab_update $i; done
     emit
     ;;
   sync)  # run by the pulse: reload the tabs whose files changed outside the window
@@ -200,7 +210,7 @@ case $1 in
     print '{}'
     ;;
   *)
-    print -u2 -- "usage: notepad add TEXT | load | switch TAB TEXT | sync | save TAB TEXT | save-on-quit TAB TEXT"
+    print -u2 -- "usage: notepad add TEXT | load | switch TAB TEXT | target TAB | sync | save TAB TEXT | save-on-quit TAB TEXT"
     exit 64
     ;;
 esac

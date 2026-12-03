@@ -1,47 +1,86 @@
 #!/bin/zsh -f
-# Reads and writes the note files. The workflow objects and the Alfred UI both call it.
-# Tabs are numbered 1 to 5 in the window, in the order of the tab settings that have a file.
+# notepad: the back end of the Notepad workflow.
+#
+# The notepad window (ui.json) and the workflow objects (info.plist) run this
+# script to read and write up to five note files, one per tab. Each command
+# that changes the window prints a JSON Action for Alfred UI on stdout.
+#
+# Commands:
+#   add TEXT                 Append TEXT as a new line to the target note,
+#                            and print TEXT for the notification.
+#   load                     Fill every tab from its file. Run when the window opens.
+#   switch TAB TEXT          Show tab TAB. TEXT is that tab's current text, for the counts.
+#   next, previous           Show the next or previous tab, wrapping around at the ends.
+#   target TAB               Make tab TAB the target note of "add".
+#   sync                     Reload the tabs whose files changed on disk. Run every second.
+#   save TAB TEXT            Write TEXT to tab TAB's file. Run when typing stops.
+#   save-on-quit TAB TEXT    Write TEXT to tab TAB's file as the window closes.
+#
+# Tabs are numbered 1 to 5 in the order of the tab settings that have a file,
+# so a tab's number can differ from the number of its setting.
+#
+# Settings, read from the environment:
+#   note_file, note_file_2 ... note_file_5    The file of each tab. Tab 1 keeps
+#                                             note_file, the name of the setting
+#                                             from before tabs.
+#   tab_name_1 ... tab_name_5                 The name of each tab. Empty means
+#                                             the file name.
+#   keyword                                   The workflow's keyword, shown in the tab menu.
+#   alfred_workflow_data                      The folder for the script's state files.
+#
+# Components of ui.json that the script updates, for each tab N:
+#   padN       The tab's text area. Only the active tab's text area is visible.
+#   tabN       The tab itself, a view that holds the next two components.
+#   tabNname   The tab's name.
+#   tabNicon   The icon that shows the state of the tab's file.
+#   counts     The line and word counts of the active tab.
 
 export LC_ALL=en_US.UTF-8  # count characters, not bytes
 
 data=${alfred_workflow_data:?}
-stamps=$data/.stamps              # per tab: checksum of the file as the window last loaded or saved it
-active_file=$data/.active-tab     # the tab shown when the window opens
-target_file=$data/.append-target  # path of the note that "add" appends to
+stamp_dir=$data/.stamps          # one file per tab: the checksum of its file as the window last saw it
+active_file=$data/.active-tab    # the number of the tab to show when the window opens
+target_file=$data/.append-target # the path of the note that "add" appends to
 
-# The files and names of the five tab settings, skipping tabs without a file.
-# Tab 1's file is note_file, the variable of the single-file setting before tabs.
+# Read the tab settings, skipping tabs without a file.
 files=() names=()
 for i in {1..5}; do
-  v=note_file_$i
-  (( i == 1 )) && v=note_file
-  f=${(P)v}
-  [[ -z $f ]] && continue
-  f=${f/#\~/$HOME}
-  (( ${files[(Ie)$f]} )) && continue  # two tabs on one file would overwrite each other
-  files+=($f)
-  v=tab_name_$i
-  names+=("${(P)v}")
+  setting=note_file_$i
+  (( i == 1 )) && setting=note_file
+  file=${(P)setting}
+  [[ -z $file ]] && continue
+  file=${file/#\~/$HOME}
+  (( ${files[(Ie)$file]} )) && continue  # two tabs on one file would overwrite each other
+  files+=($file)
+  setting=tab_name_$i
+  names+=("${(P)setting}")
 done
 (( $#files )) || files=($data/Notepad.txt)
 
-typeset -A symbol=(
+# The SF Symbol and colour of the icon for each state of a tab's file.
+typeset -A icon_symbol=(
   saved      checkmark.circle
   unsaved    smallcircle.filled.circle
   reloaded   arrow.clockwise.circle
   unreadable exclamationmark.triangle
 )
-typeset -A tint=(
+typeset -A icon_colour=(
   saved      secondaryLabelColor
   unsaved    secondaryLabelColor
   reloaded   systemBlueColor
   unreadable systemOrangeColor
 )
 
+# Prints the checksum of tab $1's file, or "none" when the file does not exist.
 disk_sum() { [[ -f $files[$1] ]] && cksum < $files[$1] || print none }
-stamp_sum() { [[ -f $stamps/$1 ]] && print -r -- "$(<$stamps/$1)" }
+
+# Prints the checksum of tab $1's file as the window last loaded or saved it.
+stamp_sum() { [[ -f $stamp_dir/$1 ]] && print -r -- "$(<$stamp_dir/$1)" }
+
+# Succeeds when tab $1's file is UTF-8 text or does not exist yet.
 is_utf8() { [[ ! -f $files[$1] ]] || iconv -f UTF-8 -t UTF-8 < $files[$1] > /dev/null 2>&1 }
 
+# Prints $1 as a quoted JSON string.
 json_string() {
   local s=$1 i
   s=${s//$'\0'/}
@@ -55,6 +94,7 @@ json_string() {
   print -rn -- "\"$s\""
 }
 
+# Prints the line and word counts of $1 in the short form "3 L, 17 W".
 counts() {
   local text=$1 words lines nlines
   words=(${=text})
@@ -65,6 +105,8 @@ counts() {
   print -rn -- "$nlines L, ${#words} W"
 }
 
+# Prints the name shown on tab $1: its setting, or else its file name
+# without the extension, cut to 12 characters.
 tab_label() {
   local name=$names[$1]
   [[ -z $name ]] && name=${files[$1]:t:r}
@@ -72,136 +114,146 @@ tab_label() {
   print -rn -- $name
 }
 
-# Updates tab i: its label, style and menu, and its icon when a state is given.
-tab_update() {
-  local i=$1 state=$2 on=off bg=null colour=secondaryLabelColor
-  (( i == tgt )) && on=on
-  (( i == act )) && bg='"unemphasizedSelectedContentBackgroundColor"' colour=labelColor
-  put tab$i "\"background\":$bg,\"tooltip\":$(json_string "${files[$i]/#$HOME/~}"),\"menu\":[{\"text\":$(json_string "Use for \"$keyword <text>\""),\"state\":\"$on\",\"action\":{\"type\":\"script\",\"src\":\"notepad\",\"args\":[\"target\",\"$i\"]}}]"
-  put tab${i}name "\"text\":$(json_string "$(tab_label $i)"),\"colour\":\"$colour\""
-  [[ -n $state ]] && put tab${i}icon "\"image\":{\"type\":\"symbol\",\"src\":\"$symbol[$state]\",\"size\":{\"width\":12}},\"contenttintcolour\":\"$tint[$state]\""
-}
+# The JSON Action that the functions below build up and print_action prints.
+# updates maps each component id to its new properties, and update_ids keeps
+# the ids in the order they were first updated.
+typeset -A updates
+update_ids=() function_calls=() removed_ids=()
 
-# Collected by the functions below and printed by emit as one JSON Action.
-# props holds the update for each component id, in the order of the ids array.
-typeset -A props
-ids=() funcs=() removed=()
-
-# put ID FRAGMENT: adds JSON properties to the update for a component
-put() {
-  if (( ${ids[(Ie)$1]} )); then
-    props[$1]+=",$2"
+# update ID PROPERTIES: adds JSON properties, such as '"hidden":true', to the
+# update of component ID.
+update() {
+  if (( ${update_ids[(Ie)$1]} )); then
+    updates[$1]+=",$2"
   else
-    ids+=($1) props[$1]=$2
+    update_ids+=($1) updates[$1]=$2
   fi
 }
 
-counts_json() { put counts "\"text\":$(json_string "$1")" }
+# Sets the counts label to $1.
+update_counts() { update counts "\"text\":$(json_string "$1")" }
 
-# Sets text to tab i's file, keeping its trailing newlines.
+# update_tab TAB [STATE]: sets tab TAB's name, tooltip, menu and style. With a
+# STATE from icon_symbol, it also sets the tab's icon.
+update_tab() {
+  local i=$1 state=$2 checked=off background=null colour=secondaryLabelColor
+  (( i == target )) && checked=on
+  (( i == active )) && background='"unemphasizedSelectedContentBackgroundColor"' colour=labelColor
+  update tab$i "\"background\":$background,\"tooltip\":$(json_string "${files[$i]/#$HOME/~}"),\"menu\":[{\"text\":$(json_string "Use for \"$keyword <text>\""),\"state\":\"$checked\",\"action\":{\"type\":\"script\",\"src\":\"notepad\",\"args\":[\"target\",\"$i\"]}}]"
+  update tab${i}name "\"text\":$(json_string "$(tab_label $i)"),\"colour\":\"$colour\""
+  [[ -n $state ]] && update tab${i}icon "\"image\":{\"type\":\"symbol\",\"src\":\"$icon_symbol[$state]\",\"size\":{\"width\":12}},\"contenttintcolour\":\"$icon_colour[$state]\""
+}
+
+# Sets text to the contents of tab $1's file, or to nothing when the file does
+# not exist yet.
 read_tab() {
   text=
   [[ -f $files[$1] ]] && text=$(cat -- $files[$1]; print -n x)  # the x keeps trailing newlines
   text=${text%x}
 }
 
-# Puts tab i's file into its text area; state is the icon to show when the file is readable.
+# load_tab TAB [STATE]: puts tab TAB's file into its text area and records the
+# file's checksum. STATE is the icon to show, "saved" by default.
 load_tab() {
   local i=$1 state=${2:-saved} text=
   if ! is_utf8 $i; then
-    # Showing it would save it back damaged, so lock the text area instead.
-    put pad$i '"text":"This file is not UTF-8 text, so it is not shown.","editable":false,"colour":"secondaryLabelColor"'
+    # Showing the file would save it back damaged, so lock the text area instead.
+    update pad$i '"text":"This file is not UTF-8 text, so it is not shown.","editable":false,"colour":"secondaryLabelColor"'
     state=unreadable
   else
     read_tab $i
-    put pad$i "\"text\":$(json_string "$text"),\"editable\":true,\"colour\":null"
-    funcs+=("\"pad$i\":[\"caretend\",\"scrollbottom\"]")
+    update pad$i "\"text\":$(json_string "$text"),\"editable\":true,\"colour\":null"
+    function_calls+=("\"pad$i\":[\"caretend\",\"scrollbottom\"]")
   fi
-  disk_sum $i > $stamps/$i
-  tab_update $i $state
-  (( i == act )) && counts_json "$([[ $state == unreadable ]] || counts "$text")"
+  disk_sum $i > $stamp_dir/$i
+  update_tab $i $state
+  (( i == active )) && update_counts "$([[ $state == unreadable ]] || counts "$text")"
 }
 
 # Shows the active tab's text area and hides the others.
-show_active() {
+show_active_pad() {
   local i
   for (( i = 1; i <= $#files; i++ )); do
-    if (( i == act )); then
-      put pad$i '"hidden":false,"focus":true'
+    if (( i == active )); then
+      update pad$i '"hidden":false,"focus":true'
     else
-      put pad$i '"hidden":true'
+      update pad$i '"hidden":true'
     fi
   done
 }
 
-emit() {
-  local out=() id quoted=() updates=()
-  for id in $removed; do quoted+=("\"$id\""); done
-  for id in $ids; do updates+=("\"$id\":{$props[$id]}"); done
-  (( $#removed )) && out+=("\"remove\":{\"ids\":[${(j:,:)quoted}]}")
-  (( $#ids )) && out+=("\"update\":{\"relayout\":true,\"ids\":{${(j:,:)updates}}}")
-  (( $#funcs )) && out+=("\"functions\":{\"ids\":{${(j:,:)funcs}}}")
+# Prints the JSON Action built up so far.
+print_action() {
+  local out=() id quoted=() entries=()
+  for id in $removed_ids; do quoted+=("\"$id\""); done
+  for id in $update_ids; do entries+=("\"$id\":{$updates[$id]}"); done
+  (( $#removed_ids )) && out+=("\"remove\":{\"ids\":[${(j:,:)quoted}]}")
+  (( $#update_ids )) && out+=("\"update\":{\"relayout\":true,\"ids\":{${(j:,:)entries}}}")
+  (( $#function_calls )) && out+=("\"functions\":{\"ids\":{${(j:,:)function_calls}}}")
   print -r -- "{${(j:,:)out}}"
 }
 
-# Makes tab i the active tab; text is its text, for the counts.
+# switch_to TAB TEXT: makes tab TAB the active tab and prints the JSON Action.
+# TEXT is the tab's text, for the counts.
 switch_to() {
-  act=$1
-  print $act >| $active_file
-  for (( i = 1; i <= $#files; i++ )); do tab_update $i; done
-  show_active
-  counts_json "$(is_utf8 $act && counts "$2")"
-  emit
+  active=$1
+  print $active >| $active_file
+  for (( i = 1; i <= $#files; i++ )); do update_tab $i; done
+  show_active_pad
+  update_counts "$(is_utf8 $active && counts "$2")"
+  print_action
 }
 
-# Writes text to tab i's file, unless that would damage a file that is not UTF-8.
+# write_tab TAB TEXT: writes TEXT to tab TAB's file and records its checksum.
+# Fails without writing when the file is not UTF-8, because TEXT is then the
+# notice the text area shows instead of the file.
 write_tab() {
   is_utf8 $1 || return 1
-  mkdir -p -- ${files[$1]:h} && print -rn -- "$2" >| $files[$1] && disk_sum $1 > $stamps/$1
+  mkdir -p -- ${files[$1]:h} && print -rn -- "$2" >| $files[$1] && disk_sum $1 > $stamp_dir/$1
 }
 
-act= tgt=
-[[ -f $active_file ]] && act=$(<$active_file)
-(( act && act <= $#files )) || act=1  # the window may have fewer tabs than when it closed
-[[ -f $target_file ]] && tgt=${files[(Ie)$(<$target_file)]}
-(( tgt )) || tgt=1
+active= target=
+[[ -f $active_file ]] && active=$(<$active_file)
+(( active && active <= $#files )) || active=1  # the window may have fewer tabs than when it closed
+[[ -f $target_file ]] && target=${files[(Ie)$(<$target_file)]}
+(( target )) || target=1  # the target file may no longer have a tab
 
 case $1 in
-  add)  # appends the text on a line of its own
-    f=$files[$tgt]
-    mkdir -p -- ${f:h}
-    [[ -s $f && -n $(tail -c 1 -- $f) ]] && print >> $f
-    print -r -- "$2" >> $f
+  add)
+    file=$files[$target]
+    mkdir -p -- ${file:h}
+    [[ -s $file && -n $(tail -c 1 -- $file) ]] && print >> $file  # start a new line
+    print -r -- "$2" >> $file
     print -rn -- "$2"
     ;;
   load)
-    mkdir -p -- $stamps
+    mkdir -p -- $stamp_dir
     for (( i = 1; i <= $#files; i++ )); do load_tab $i; done
-    for (( i = $#files + 1; i <= 5; i++ )); do removed+=(tab$i pad$i); done
-    show_active
-    emit
+    for (( i = $#files + 1; i <= 5; i++ )); do removed_ids+=(tab$i pad$i); done
+    show_active_pad
+    print_action
     ;;
-  switch)  # switch TAB TEXT, where TEXT is that tab's text, for the counts
+  switch)
     (( $2 <= $#files )) || { print '{}'; exit }  # Cmd-4 still fires when there is no tab 4
     switch_to $2 "$3"
     ;;
-  next|previous)  # cycles through the tabs, wrapping around at either end
+  next|previous)
     if [[ $1 == next ]]; then
-      i=$(( act % $#files + 1 ))
+      i=$(( active % $#files + 1 ))
     else
-      i=$(( (act + $#files - 2) % $#files + 1 ))
+      i=$(( (active + $#files - 2) % $#files + 1 ))
     fi
-    # Shortcuts cannot pass the text of a tab chosen here, so count the saved file.
+    # A shortcut cannot pass the text of the tab it moves to, so count the saved file.
     read_tab $i
     switch_to $i "$text"
     ;;
-  target)  # makes the tab the one that "add" appends to
+  target)
     print -r -- $files[$2] >| $target_file
-    tgt=$2
-    for (( i = 1; i <= $#files; i++ )); do tab_update $i; done
-    emit
+    target=$2
+    for (( i = 1; i <= $#files; i++ )); do update_tab $i; done
+    print_action
     ;;
-  sync)  # run by the pulse: reload the tabs whose files changed outside the window
+  sync)
     changed=()
     for (( i = 1; i <= $#files; i++ )); do
       [[ $(disk_sum $i) != $(stamp_sum $i) ]] && changed+=($i)
@@ -212,18 +264,18 @@ case $1 in
         [[ $(disk_sum $i) != $(stamp_sum $i) ]] && load_tab $i reloaded
       done
     fi
-    emit
+    print_action
     ;;
-  save)  # save TAB TEXT
+  save)
     if [[ $(disk_sum $2) != $(stamp_sum $2) ]]; then
       load_tab $2 reloaded  # the file changed outside the window, and the file wins
     elif write_tab $2 "$3"; then
-      tab_update $2 saved
-      (( $2 == act )) && counts_json "$(counts "$3")"
+      update_tab $2 saved
+      (( $2 == active )) && update_counts "$(counts "$3")"  # typing may stop after a switch
     fi
-    emit
+    print_action
     ;;
-  save-on-quit)  # save-on-quit TAB TEXT
+  save-on-quit)
     # An unresolved UI value arrives as an empty string, so never let it wipe a note.
     if [[ $(disk_sum $2) == $(stamp_sum $2) && ( -n $3 || ! -s $files[$2] ) ]]; then
       write_tab $2 "$3"
